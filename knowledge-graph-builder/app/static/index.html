@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GraphCraft — Knowledge Graph Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape@3/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="source-rail" id="source-rail" aria-label="Knowledge sources">
+      <div class="rail-header">
+        <div class="brand">
+          <span class="brand-glyph" aria-hidden="true"></span>
+          <div>
+            <div class="brand-title">GraphCraft</div>
+            <div class="brand-model" id="model-name">Connecting</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-body">
+        <div class="tabs" role="tablist" aria-label="Source type">
+          <button type="button" class="tab-btn active" id="tab-url" role="tab" aria-selected="true">Link / YT</button>
+          <button type="button" class="tab-btn" id="tab-file" role="tab" aria-selected="false">PDF / File</button>
+          <button type="button" class="tab-btn" id="tab-text" role="tab" aria-selected="false">Text</button>
+        </div>
+
+        <div id="pane-url" class="source-pane">
+          <label class="field-label" for="url-input">YouTube, PDF, or webpage URL</label>
+          <input type="url" id="url-input" class="input-box" placeholder="https://www.youtube.com/watch?v=..." />
+          <p class="field-hint">Turns any YouTube talk, documentation page, or article into an interactive entity graph.</p>
+        </div>
+
+        <div id="pane-file" class="source-pane" hidden>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload PDF or text file">
+            <input type="file" id="file-input" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden />
+            <p class="drop-title" id="file-label">Drop PDF, TXT, or MD here</p>
+            <p class="field-hint">Up to 100 MB</p>
+            <button type="button" class="btn-secondary" id="browse-btn">Choose file</button>
+          </div>
+        </div>
+
+        <div id="pane-text" class="source-pane" hidden>
+          <label class="field-label" for="text-input">Notes or article text</label>
+          <textarea id="text-input" class="text-box" rows="7" placeholder="Paste text, research notes, or concepts here..."></textarea>
+        </div>
+
+        <label class="merge-row" id="merge-row" hidden>
+          <input type="checkbox" id="merge-checkbox" />
+          <span>Merge into current graph</span>
+        </label>
+
+        <button type="button" class="btn-primary" id="build-btn">Build knowledge graph</button>
+        <div class="error-banner" id="error-banner" role="alert" hidden></div>
+
+        <div class="legend-block" id="legend-block" hidden>
+          <div class="field-label">Entity types (click to filter)</div>
+          <div class="type-pills" id="type-pills"></div>
+        </div>
+
+        <div class="legend-block" id="hubs-block" hidden>
+          <div class="field-label">Top hub entities</div>
+          <div class="type-pills" id="hub-pills"></div>
+        </div>
+
+        <div class="legend-block" id="path-block" hidden>
+          <div class="field-label">Shortest path finder</div>
+          <div class="path-controls">
+            <select id="path-from" class="input-box" aria-label="Start node"></select>
+            <select id="path-to" class="input-box" aria-label="End node"></select>
+            <div class="path-btns">
+              <button type="button" class="btn-secondary" id="find-path-btn">Trace path</button>
+              <button type="button" class="btn-ghost" id="reset-view-btn">Reset</button>
+            </div>
+            <p class="field-hint" id="path-result"></p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <header class="stage-bar">
+        <div class="bar-left">
+          <button type="button" class="btn-ghost" id="toggle-rail-btn">Hide sources</button>
+          <button type="button" class="btn-ghost" id="theme-toggle-btn" title="Switch Light / Dark theme">Light mode</button>
+          <div class="graph-title-wrap">
+            <span class="graph-title" id="graph-title">Untitled Graph</span>
+            <span class="graph-stats" id="graph-stats">0 nodes · 0 edges</span>
+          </div>
+        </div>
+
+        <div class="bar-controls" id="bar-controls" hidden>
+          <input type="search" id="node-search" class="node-search" placeholder="Find node..." />
+          <select id="layout-select" class="layout-select" aria-label="Graph layout">
+            <option value="cose">Force layout</option>
+            <option value="breadthfirst">Hierarchy</option>
+            <option value="concentric">Concentric</option>
+            <option value="circle">Circle</option>
+          </select>
+          <div class="zoom-group" role="group" aria-label="Zoom controls">
+            <button type="button" class="btn-ghost" id="zoom-in-btn" title="Zoom in">+</button>
+            <button type="button" class="btn-ghost" id="zoom-out-btn" title="Zoom out">&minus;</button>
+            <button type="button" class="btn-ghost" id="fit-btn" title="Fit to screen">Fit</button>
+          </div>
+          <button type="button" class="btn-ghost" id="export-png-btn">PNG</button>
+          <button type="button" class="btn-ghost" id="export-md-btn">Markdown</button>
+          <button type="button" class="btn-ghost" id="export-cypher-btn">Neo4j Cypher</button>
+          <button type="button" class="btn-ghost" id="export-json-btn">JSON</button>
+          <button type="button" class="btn-accent-outline" id="toggle-ask-btn">Ask Graph</button>
+        </div>
+      </header>
+
+      <div class="stage-workspace">
+        <div class="canvas-area">
+          <div id="cy" class="cy-canvas"></div>
+
+          <div class="empty-overlay" id="empty-overlay">
+            <div class="constellation" aria-hidden="true">
+              <span class="c-node n1"></span>
+              <span class="c-node n2"></span>
+              <span class="c-node n3"></span>
+              <span class="c-node n4"></span>
+            </div>
+            <h1>Turn PDFs, web pages, and YouTube into a live graph</h1>
+            <p>Paste a link or upload a document on the left. GraphCraft extracts entities, maps relationships, and lets you explore or query the entire knowledge network.</p>
+          </div>
+
+          <div class="loading-overlay" id="loading-overlay" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Extracting entities &amp; mapping relationships...</p>
+          </div>
+
+          <div class="summary-pill" id="summary-pill" hidden>
+            <div class="summary-head">
+              <span class="summary-label">Summary</span>
+              <button type="button" class="summary-toggle" id="summary-toggle-btn" title="Minimize summary">&minus;</button>
+            </div>
+            <div class="summary-body" id="summary-body"></div>
+          </div>
+        </div>
+
+        <aside class="inspector" id="inspector" hidden>
+          <div class="inspector-tabs">
+            <button type="button" class="insp-tab active" id="insp-node-tab">Node inspector</button>
+            <button type="button" class="insp-tab" id="insp-ask-tab">Ask graph</button>
+            <button type="button" class="insp-close" id="insp-close-btn" title="Close panel">&times;</button>
+          </div>
+
+          <div id="insp-node-pane" class="insp-pane">
+            <div id="node-empty" class="insp-empty">Click any node in the graph to inspect its description and connections.</div>
+            <div id="node-detail" hidden>
+              <span class="node-type-badge" id="node-type"></span>
+              <h2 class="node-label" id="node-label"></h2>
+              <p class="node-desc" id="node-desc"></p>
+              <div class="node-rels-title">Connections</div>
+              <div class="node-rels" id="node-rels"></div>
+              <div class="node-actions">
+                <button type="button" class="btn-secondary full-w" id="focus-node-btn">Isolate 1-hop neighborhood</button>
+                <button type="button" class="btn-secondary full-w" id="ask-about-node-btn">Ask AI about this node</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="insp-ask-pane" class="insp-pane ask-pane" hidden>
+            <div class="ask-chips" id="ask-chips">
+              <button type="button" class="ask-chip" data-q="Give me a detailed, structured summary of everything in this graph.">Detailed summary</button>
+              <button type="button" class="ask-chip" data-q="What are the most important hub entities and how do they connect?">Key hubs &amp; links</button>
+              <button type="button" class="ask-chip" data-q="Group and explain every entity by its category.">All entities</button>
+            </div>
+            <div class="ask-messages" id="ask-messages"></div>
+            <form id="ask-form" class="ask-form">
+              <input type="text" id="ask-input" placeholder="Ask about entities or connections..." autocomplete="off" />
+              <button type="submit" class="btn-primary-sm" id="ask-send-btn">Ask</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

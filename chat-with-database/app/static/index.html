@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataChat — Chat With Your Database</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="studio">
+    <aside class="rail" aria-label="Database explorer and history">
+      <div class="rail-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <div class="brand-title">DataChat</div>
+          <div class="brand-sub">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="model-name">Connecting</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-block">
+        <label class="rail-label" for="db-select">Data source</label>
+        <select id="db-select" class="rail-select"></select>
+        <div class="rail-actions">
+          <label class="rail-btn" for="csv-upload">Upload CSV / DB</label>
+          <input type="file" id="csv-upload" accept=".csv,.db,.sqlite,.sqlite3" hidden />
+          <button type="button" class="rail-btn" id="open-pg-btn">PostgreSQL</button>
+        </div>
+      </div>
+
+      <div class="pg-drawer" id="pg-drawer" hidden>
+        <input type="text" id="pg-name" placeholder="Connection name (e.g. Analytics)" />
+        <input type="text" id="pg-url" placeholder="postgresql://user:pass@host:5432/db" />
+        <div class="pg-drawer-btns">
+          <button type="button" class="btn-pg-save" id="pg-save-btn">Connect</button>
+          <button type="button" class="btn-pg-cancel" id="pg-cancel-btn">Cancel</button>
+        </div>
+      </div>
+
+      <div class="rail-block schema-wrap">
+        <div class="rail-label-row">
+          <span class="rail-label">Tables</span>
+          <span class="rail-count" id="table-count">0</span>
+        </div>
+        <div id="schema-list" class="schema-list"></div>
+      </div>
+
+      <div class="rail-block history-wrap" id="history-wrap" hidden>
+        <div class="rail-label">Recent queries</div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </aside>
+
+    <main class="canvas">
+      <header class="command-header">
+        <div class="command-top">
+          <div class="command-top-left">
+            <button type="button" class="btn-rail-toggle" id="toggle-rail-btn" aria-expanded="true" title="Toggle schema sidebar">
+              Hide sidebar
+            </button>
+            <div class="db-pill">
+              <span class="ro-dot" aria-hidden="true"></span>
+              <span id="active-db-label">Demo Store (SQLite)</span>
+              <span class="ro-tag">Read-only</span>
+            </div>
+          </div>
+          <span class="shortcut-hint">Press / to focus · Enter to run</span>
+        </div>
+
+        <form id="query-form" class="query-form">
+          <div class="input-shell">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input
+              type="text"
+              id="question-input"
+              placeholder="Ask in English, Hinglish, Hindi, or Marathi — e.g. Sabse zyada profit kis category me hai?"
+              autocomplete="off"
+            />
+            <button type="button" class="btn-clear-input" id="clear-input-btn" title="Clear input" hidden>&times;</button>
+          </div>
+          <button type="submit" class="btn-run" id="run-btn">Run query</button>
+        </form>
+
+        <div class="starter-chips" id="starter-chips">
+          <button type="button" class="chip" data-q="Show total revenue by product category">Revenue by category</button>
+          <button type="button" class="chip" data-q="Sabse zyada revenue aur profit kis category me hai?">Hinglish: Top profit category</button>
+          <button type="button" class="chip" data-q="Monthly revenue trend for completed orders">Monthly trend</button>
+          <button type="button" class="chip" data-q="Top 5 customers ka total spend dikhao">Hinglish: Top 5 customers</button>
+        </div>
+
+        <div class="error-banner" id="error-banner" role="alert" hidden></div>
+      </header>
+
+      <section class="workspace-body" aria-label="Query results">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-graphic" aria-hidden="true">
+            <div class="eg-bar" style="height: 42%"></div>
+            <div class="eg-bar" style="height: 76%"></div>
+            <div class="eg-bar" style="height: 58%"></div>
+            <div class="eg-bar" style="height: 94%"></div>
+            <div class="eg-bar" style="height: 66%"></div>
+          </div>
+          <h1>Ask your database anything</h1>
+          <p>Type a plain-English question above or pick a starter prompt. DataChat writes safe read-only SQL, executes it locally, and builds an interactive chart + sortable table.</p>
+        </div>
+
+        <div class="loading-state" id="loading-state" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="loading-title">Generating SQL &amp; fetching results...</p>
+          <p class="loading-sub">Inspecting schema, validating read-only query, and preparing visualization.</p>
+        </div>
+
+        <div class="dashboard" id="result-stack" hidden>
+          <div class="kpi-strip" id="kpi-strip"></div>
+
+          <div class="insight-banner">
+            <span class="insight-badge">Insight</span>
+            <div class="insight-content">
+              <p class="insight-text" id="insight-text"></p>
+              <div class="followup-chips" id="followup-chips" hidden></div>
+            </div>
+          </div>
+
+          <div class="analytical-grid">
+            <div class="panel chart-panel" id="chart-card">
+              <div class="panel-head">
+                <div>
+                  <h2 id="chart-title">Visualization</h2>
+                  <p class="panel-sub" id="chart-subtitle">Auto-selected from query shape</p>
+                </div>
+                <div class="chart-modes" role="group" aria-label="Chart type">
+                  <button type="button" class="mode-pill" data-type="bar">Bar</button>
+                  <button type="button" class="mode-pill" data-type="line">Line</button>
+                  <button type="button" class="mode-pill" data-type="area">Area</button>
+                  <button type="button" class="mode-pill" data-type="doughnut">Doughnut</button>
+                  <button type="button" class="mode-pill" data-type="none">Hide</button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap" id="chart-canvas-wrap">
+                <canvas id="result-chart"></canvas>
+              </div>
+              <div class="chart-empty" id="chart-empty" hidden>
+                Chart hidden or not applicable for this query shape.
+              </div>
+            </div>
+
+            <div class="panel sql-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Generated SQL</h2>
+                  <p class="panel-sub" id="sql-meta">Read-only SELECT</p>
+                </div>
+                <button type="button" class="btn-subtle" id="copy-sql-btn">Copy SQL</button>
+              </div>
+              <pre class="sql-pre" id="sql-code"></pre>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Result set</h2>
+                <p class="panel-sub" id="table-meta">Click any column header to sort</p>
+              </div>
+              <div class="table-tools">
+                <input type="search" id="table-filter" class="table-filter" placeholder="Filter rows..." />
+                <button type="button" class="btn-subtle" id="download-csv-btn">Download CSV</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

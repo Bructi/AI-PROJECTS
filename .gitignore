@@ -1,0 +1,8 @@
+
+.vscode/
+code.bat
+image.png
+.venv/
+.env
+__pycache__
+chat-with-database/data/*.db

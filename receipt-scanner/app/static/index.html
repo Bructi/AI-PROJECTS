@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=receipt1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Receipt Scanner</span>
+      </div>
+      <div class="status-pill" id="model-badge" title="Active extraction model">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="model-name">Connecting</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="pane pane-input" aria-label="Receipt upload">
+      <div class="pane-header input-header">
+        <div>
+          <h1>Receipt image</h1>
+          <p class="pane-subtitle">Upload a file or scan directly with your camera.</p>
+        </div>
+        <div class="mode-switch" role="tablist" aria-label="Input mode">
+          <button type="button" class="mode-btn active" id="mode-upload-btn" role="tab" aria-selected="true">Upload</button>
+          <button type="button" class="mode-btn" id="mode-camera-btn" role="tab" aria-selected="false">Camera</button>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload receipt image">
+        <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
+        <div class="dropzone-empty" id="dropzone-empty">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p class="dropzone-title">Drop receipt image here</p>
+          <p class="dropzone-hint">JPG, PNG, or WebP up to 10 MB</p>
+          <div class="dropzone-btns">
+            <button type="button" class="btn btn-secondary" id="browse-btn">Choose file</button>
+            <button type="button" class="btn btn-secondary" id="open-camera-btn">Use camera</button>
+          </div>
+        </div>
+
+        <div class="preview-wrap" id="preview-wrap" hidden>
+          <img id="preview-img" alt="Uploaded receipt preview" />
+          <div class="preview-meta">
+            <span id="file-name" class="file-name"></span>
+            <button type="button" class="btn-link" id="change-btn">Replace</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="camera-stage" id="camera-stage" hidden>
+        <div class="camera-viewport">
+          <video id="camera-video" autoplay playsinline muted></video>
+          <div class="camera-frame" aria-hidden="true"></div>
+        </div>
+        <div class="camera-controls">
+          <button type="button" class="btn btn-primary" id="capture-btn">Capture &amp; extract</button>
+          <button type="button" class="btn btn-secondary" id="flip-camera-btn" title="Switch front or rear camera">Flip</button>
+          <button type="button" class="btn btn-ghost" id="stop-camera-btn">Cancel</button>
+        </div>
+      </div>
+
+      <div class="input-actions" id="input-actions">
+        <button type="button" class="btn btn-primary" id="extract-btn" disabled>
+          Extract receipt
+        </button>
+        <button type="button" class="btn btn-ghost" id="clear-btn" hidden>
+          Clear
+        </button>
+      </div>
+
+      <div class="error-banner" id="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="pane pane-output" aria-label="Extracted receipt data">
+      <div class="pane-header output-header">
+        <div>
+          <h2>Structured ledger</h2>
+          <p class="pane-subtitle">Verified fields and line items from the receipt.</p>
+        </div>
+        <div class="output-actions" id="output-actions" hidden>
+          <button type="button" class="btn btn-secondary btn-sm" id="toggle-json-btn">View JSON</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="copy-json-btn">Copy JSON</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="download-csv-btn">Download CSV</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <div class="ledger-placeholder" aria-hidden="true">
+          <div class="placeholder-row"><span>Merchant &amp; GSTIN</span><span>—</span></div>
+          <div class="placeholder-row"><span>Invoice &amp; Date</span><span>—</span></div>
+          <div class="placeholder-row"><span>Line items</span><span>—</span></div>
+          <div class="placeholder-row"><span>CGST / SGST / IGST</span><span>—</span></div>
+          <div class="placeholder-row total"><span>Total</span><span>₹0.00</span></div>
+        </div>
+        <p class="empty-copy">Upload a receipt on the left and run extraction to populate the ledger.</p>
+      </div>
+
+      <div class="loading-state" id="loading-state" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loading-title">Reading receipt...</p>
+        <p class="loading-sub">Extracting merchant details, line items, and tax breakdown.</p>
+      </div>
+
+      <div class="result-state" id="result-state" hidden>
+        <div class="receipt-summary" id="receipt-summary"></div>
+
+        <div class="table-wrap" id="ledger-view">
+          <table class="ledger-table">
+            <thead id="items-head"></thead>
+            <tbody id="items-body"></tbody>
+          </table>
+
+          <div class="totals-block" id="totals-block"></div>
+        </div>
+
+        <pre class="json-view" id="json-view" hidden></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=receipt1"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Video &amp; Meeting Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Smart Notes &amp; Minutes</span>
+      </div>
+      <div class="status-pill" id="model-badge" title="Active model">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="model-name">Connecting</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel panel-input" aria-label="Input source">
+      <div class="panel-header">
+        <h1>Video, audio, or transcript</h1>
+        <p class="subtitle">Drop a downloaded lecture video, audio file, or transcript to get smart notes, diagrams, flashcards, and Q&amp;A.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Input source">
+        <button type="button" class="tab-btn active" id="tab-audio" role="tab" aria-selected="true">Video / Audio</button>
+        <button type="button" class="tab-btn" id="tab-url" role="tab" aria-selected="false">Link / URL</button>
+        <button type="button" class="tab-btn" id="tab-mic" role="tab" aria-selected="false">Record mic</button>
+        <button type="button" class="tab-btn" id="tab-text" role="tab" aria-selected="false">Transcript</button>
+      </div>
+
+      <div id="pane-audio">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload video or audio">
+          <input type="file" id="audio-input" accept=".mp4,.mkv,.mov,.avi,.webm,.mp3,.wav,.m4a,.ogg,.aac,.flac,video/*,audio/*" hidden />
+          <div id="dropzone-empty">
+            <p class="drop-title">Drop lecture video or audio here</p>
+            <p class="drop-hint">MP4, MKV, MOV, WebM, MP3, WAV, M4A up to 500 MB</p>
+            <button type="button" class="btn btn-secondary" id="browse-btn">Choose file</button>
+          </div>
+          <div id="audio-preview" class="audio-preview" hidden>
+            <div class="audio-meta">
+              <span id="audio-name" class="audio-name"></span>
+              <button type="button" class="btn-link" id="replace-audio-btn">Replace</button>
+            </div>
+            <video id="video-player" controls hidden></video>
+            <audio id="audio-player" controls hidden></audio>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-url" hidden>
+        <div class="url-box">
+          <label for="url-input">YouTube, video/audio, or webpage URL</label>
+          <input type="url" id="url-input" placeholder="https://www.youtube.com/watch?v=..." />
+          <p class="url-hint">Works with YouTube lectures, direct MP4/MP3 links, and articles/docs — no download needed.</p>
+        </div>
+      </div>
+
+      <div id="pane-mic" hidden>
+        <div class="mic-box">
+          <div class="mic-timer" id="mic-timer">00:00</div>
+          <p class="mic-status" id="mic-status">Ready to record from your microphone.</p>
+          <div class="mic-actions">
+            <button type="button" class="btn btn-primary" id="start-mic-btn">Start recording</button>
+            <button type="button" class="btn btn-danger" id="stop-mic-btn" hidden>Stop &amp; generate</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-text" hidden>
+        <textarea id="transcript-input" class="transcript-box" rows="9" placeholder="Paste lecture transcript, video captions, or meeting notes here..."></textarea>
+      </div>
+
+      <div class="mode-row">
+        <label for="mode-select">Output style</label>
+        <select id="mode-select">
+          <option value="auto">Smart Auto (Lecture or Meeting)</option>
+          <option value="study">Lecture &amp; Study Pack (Notes, Flashcards, Quiz)</option>
+          <option value="meeting">Meeting Minutes (Decisions &amp; Action Items)</option>
+        </select>
+      </div>
+
+      <div class="context-field">
+        <label for="context-input">Optional topic / context</label>
+        <input type="text" id="context-input" placeholder="e.g. Operating Systems Lecture 4, Sprint Sync" />
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="btn btn-primary" id="generate-btn">Generate smart notes</button>
+        <button type="button" class="btn btn-ghost" id="clear-btn">Clear</button>
+      </div>
+
+      <div class="error-banner" id="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="panel panel-output" aria-label="Generated notes and chat">
+      <div class="output-header">
+        <div>
+          <h2>Knowledge brief</h2>
+          <p class="subtitle">Structured notes, diagrams, flashcards, quiz, and interactive Q&amp;A.</p>
+        </div>
+        <div class="export-actions" id="export-actions" hidden>
+          <div class="view-switch" role="tablist" aria-label="Output view">
+            <button type="button" class="view-btn active" id="view-brief-btn" role="tab" aria-selected="true">Notes</button>
+            <button type="button" class="view-btn" id="view-chat-btn" role="tab" aria-selected="false">Ask AI</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="copy-md-btn">Copy Markdown</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="download-md-btn">Download .md</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="download-json-btn">JSON</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <div class="brief-skeleton" aria-hidden="true">
+          <div class="skel-line wide"></div>
+          <div class="skel-line mid"></div>
+          <div class="skel-block"></div>
+          <div class="skel-line"></div>
+          <div class="skel-line short"></div>
+        </div>
+        <p class="empty-copy">Upload a downloaded video, audio file, or transcript to generate complete study notes or meeting minutes.</p>
+      </div>
+
+      <div class="loading-state" id="loading-state" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loading-title">Analyzing content...</p>
+        <p class="loading-sub">Processing media, verifying terms, and building notes, diagrams, and flashcards.</p>
+      </div>
+
+      <div class="brief" id="brief-result" hidden>
+        <div class="brief-head">
+          <h3 id="brief-title"></h3>
+          <div class="brief-meta">
+            <span id="brief-mode" class="mono-tag" hidden></span>
+            <span id="brief-date" class="mono-tag" hidden></span>
+            <div id="brief-attendees" class="attendees"></div>
+          </div>
+        </div>
+
+        <div class="brief-section">
+          <h4>Summary</h4>
+          <p id="brief-summary" class="summary-text"></p>
+        </div>
+
+        <div class="brief-section" id="notes-section" hidden>
+          <h4>Study notes</h4>
+          <div id="study-notes-body" class="markdown-body"></div>
+        </div>
+
+        <div class="brief-section" id="concepts-section" hidden>
+          <h4>Key concepts</h4>
+          <div id="concepts-grid" class="concepts-grid"></div>
+        </div>
+
+        <div class="brief-section" id="diagram-section" hidden>
+          <h4>Concept &amp; flow map</h4>
+          <div class="mermaid-wrap" id="mermaid-wrap"></div>
+        </div>
+
+        <div class="brief-section" id="flashcards-section" hidden>
+          <h4>Flashcards <span class="section-hint">(click to flip)</span></h4>
+          <div id="flashcards-grid" class="flashcards-grid"></div>
+        </div>
+
+        <div class="brief-section" id="quiz-section" hidden>
+          <h4>Quick quiz</h4>
+          <div id="quiz-list" class="quiz-list"></div>
+        </div>
+
+        <div class="brief-section" id="decisions-section" hidden>
+          <h4>Key takeaways &amp; decisions</h4>
+          <ul id="decisions-list" class="clean-list"></ul>
+        </div>
+
+        <div class="brief-section" id="actions-section" hidden>
+          <h4>Action items</h4>
+          <div class="table-wrap">
+            <table class="actions-table">
+              <thead>
+                <tr>
+                  <th>Owner</th>
+                  <th>Task</th>
+                  <th>Due</th>
+                  <th>Priority</th>
+                </tr>
+              </thead>
+              <tbody id="actions-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="brief-section" id="topics-section" hidden>
+          <h4>Topics covered</h4>
+          <ul id="topics-list" class="clean-list"></ul>
+        </div>
+
+        <div class="brief-section" id="questions-section" hidden>
+          <h4>Open questions &amp; follow-ups</h4>
+          <ul id="questions-list" class="clean-list"></ul>
+        </div>
+
+        <div class="brief-section" id="corrections-section" hidden>
+          <h4>Context corrections</h4>
+          <ul id="corrections-list" class="corrections-list"></ul>
+        </div>
+
+        <details class="transcript-details" id="transcript-details">
+          <summary>Full transcript</summary>
+          <pre id="brief-transcript" class="transcript-pre"></pre>
+        </details>
+      </div>
+
+      <div class="chat-panel" id="chat-panel" hidden>
+        <div class="chat-suggestions" id="chat-suggestions">
+          <button type="button" class="chip-btn" data-q="Explain the hardest concept here in simple terms.">Explain simply</button>
+          <button type="button" class="chip-btn" data-q="Give me a rapid 5-bullet revision sheet for this.">5-bullet revision</button>
+          <button type="button" class="chip-btn" data-q="What are the key takeaways and action items?">Key takeaways</button>
+        </div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <form class="chat-form" id="chat-form">
+          <input type="text" id="chat-input" placeholder="Ask anything about this lecture, video, or meeting..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary" id="chat-send-btn">Ask</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
