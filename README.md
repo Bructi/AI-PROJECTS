@@ -29,12 +29,12 @@
 ## Suite Architecture
 
 ```mermaid
-flowchart LR
-    ENV["Shared .env (GOOGLE_API_KEY)"] -.-> P1["#1 Receipt Scanner (:8000)"]
-    ENV -.-> P2["#2 Smart Notes & MOM (:8001)"]
-    ENV -.-> P3["#3 DataChat SQL BI (:8002)"]
-    ENV -.-> P4["#4 GraphCraft KG (:8003)"]
-    ENV -.-> P5["#5 LearnLoop AI Tutor (:8004)"]
+graph LR
+    ENV[Shared .env Key] --> P1[1. Receipt Scanner - Port 8000]
+    ENV --> P2[2. Smart Notes and MOM - Port 8001]
+    ENV --> P3[3. DataChat SQL BI - Port 8002]
+    ENV --> P4[4. GraphCraft KG - Port 8003]
+    ENV --> P5[5. LearnLoop AI Tutor - Port 8004]
 ```
 
 - **Unified FastAPI Serving**: Projects `#1–#4` serve zero-build HTML/CSS/JS from `app/static/`, while `#5 LearnLoop` serves its pre-built **React 19 + Tailwind CSS v4** bundle from `app/frontend/dist/`—all running with a single `uvicorn` command.
