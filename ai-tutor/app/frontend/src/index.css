@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #d96b27;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(92, 102, 93, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(92, 102, 93, 0.6);
+}
+
+/* KaTeX & Markdown prose refinements */
+.tutor-prose {
+  color: #1b241e;
+  line-height: 1.65;
+  font-size: 0.9375rem;
+}
+.tutor-prose h1,
+.tutor-prose h2,
+.tutor-prose h3,
+.tutor-prose h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: #14211a;
+  margin-top: 1.1em;
+  margin-bottom: 0.4em;
+  line-height: 1.25;
+}
+.tutor-prose h1 { font-size: 1.35rem; }
+.tutor-prose h2 { font-size: 1.15rem; }
+.tutor-prose h3 { font-size: 1.02rem; }
+.tutor-prose p {
+  margin-bottom: 0.7rem;
+}
+.tutor-prose p:last-child {
+  margin-bottom: 0;
+}
+.tutor-prose ul,
+.tutor-prose ol {
+  padding-left: 1.35rem;
+  margin-bottom: 0.75rem;
+}
+.tutor-prose ul { list-style-type: disc; }
+.tutor-prose ol { list-style-type: decimal; }
+.tutor-prose li {
+  margin-bottom: 0.25rem;
+}
+.tutor-prose strong {
+  font-weight: 600;
+  color: #14211a;
+}
+.tutor-prose blockquote {
+  border-left: 3px solid #d96b27;
+  background: rgba(217, 107, 39, 0.07);
+  padding: 0.5rem 0.85rem;
+  border-radius: 0 0.5rem 0.5rem 0;
+  margin: 0.75rem 0;
+  color: #3a463d;
+}
+.tutor-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: #ede6d6;
+  color: #1b241e;
+  padding: 0.15em 0.4em;
+  border-radius: 0.35rem;
+}
+.tutor-prose pre {
+  background: #14211a;
+  color: #f4f1ea;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+.tutor-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.tutor-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.tutor-prose th {
+  background: #efe8d8;
+  text-align: left;
+  font-weight: 600;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid #d5c8b2;
+  border-right: 1px solid #dfd5c2;
+  color: #14211a;
+}
+.tutor-prose th:last-child,
+.tutor-prose td:last-child {
+  border-right: none;
+}
+.tutor-prose td {
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid #e6dcc8;
+  border-right: 1px solid #ebe3d3;
+  vertical-align: top;
+}
+.tutor-prose tbody tr:nth-child(even) {
+  background: rgba(243, 237, 224, 0.4);
+}
+.tutor-prose tbody tr:last-child td {
+  border-bottom: none;
+}
+.tutor-prose mark {
+  background: #fde6c4;
+  color: #14211a;
+  padding: 0.05em 0.3em;
+  border-radius: 0.25rem;
+}
+.tutor-prose hr {
+  border: none;
+  border-top: 1px solid #dfd5c2;
+  margin: 1rem 0;
+}
+.tutor-prose .katex-display {
+  margin: 0.85rem 0;
+  padding: 0.65rem 0.85rem;
+  background: #f5efe2;
+  border: 1px solid #e4dccb;
+  border-radius: 0.65rem;
+  overflow-x: auto;
+}

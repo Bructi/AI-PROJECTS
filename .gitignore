@@ -6,3 +6,4 @@ image.png
 .env
 __pycache__
 chat-with-database/data/*.db
+ai-tutor/data/*.db
